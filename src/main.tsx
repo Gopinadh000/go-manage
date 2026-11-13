@@ -11,6 +11,8 @@ import { BrowserRouter } from 'react-router';
 import { AuthProvider } from './services/context/auth-context/AuthContext.tsx';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
+import { Provider } from 'react-redux';
+import { store } from './services/redux/store';
 import './services/i18n/i18n.ts';
 
 const bootMode = ((): ThemeMode => {
@@ -33,13 +35,15 @@ const bootPalette = ((): ThemePallete => {
 applyTheme(bootMode, bootPalette); // BEFORE createRoot — no white flash
 
 createRoot(document.getElementById('root')!).render(
-  <BrowserRouter>
-    <AuthProvider>
-      <ThemeProvider>
-        <LocalizationProvider dateAdapter={AdapterDayjs}>
-          <App />
-        </LocalizationProvider>
-      </ThemeProvider>
-    </AuthProvider>
-  </BrowserRouter>,
+  <Provider store={store}>
+    <BrowserRouter>
+      <AuthProvider>
+        <ThemeProvider>
+          <LocalizationProvider dateAdapter={AdapterDayjs}>
+            <App />
+          </LocalizationProvider>
+        </ThemeProvider>
+      </AuthProvider>
+    </BrowserRouter>
+  </Provider>,
 );

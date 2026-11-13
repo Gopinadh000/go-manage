@@ -21,6 +21,9 @@ const sizeClasses = {
   lg: "w-[800px] min-h-[400px]",
   xl: "w-[1000px] min-h-[500px]",
   xxl: "w-[1200px] min-h-[600px]",
+  drawer: "w-[min(100vw,560px)] min-h-0",
+  taskCreate:
+    "h-[min(680px,calc(100vh-32px))] w-[min(1000px,calc(100vw-32px))] min-h-0 rounded-lg",
 } as const;
 
 const MODAL_CENTER = "center";
@@ -77,6 +80,8 @@ interface ModalProps {
   size?: ModalSize;
   title?: string;
   footerComponent?: React.ReactNode;
+  headerComponent?: React.ReactNode;
+  bodyClassName?: string;
   children?: React.ReactNode;
   sx?: object;
   sideInset?: boolean;
@@ -90,6 +95,8 @@ const APPModal: React.FC<ModalProps> = ({
   children,
   title,
   footerComponent = <></>,
+  headerComponent,
+  bodyClassName,
   sideInset = false,
   sx,
 }) => {
@@ -111,26 +118,33 @@ const APPModal: React.FC<ModalProps> = ({
       >
         <Box className={modalStyle(modalType, size, open, sideInset)} sx={sx}>
           {/* Header */}
-          <Box className="flex h-14 shrink-0 items-center justify-between border-b-[0.5px]  border-app-border px-4">
-            <Typography
-              id="transition-modal-title"
-              variant="inherit"
-              className="text-base font-semibold text-app-text"
-            >
-              {title}
-            </Typography>
-            <button
-              type="button"
-              aria-label="Close"
-              className="flex h-6 w-6 items-center justify-center cursor-pointer hover:border hover:border-app-border rounded-sm text-app-text-muted transition-colors hover:bg-app-surface hover:text-app-error"
-              onClick={onClose}
-            >
-              <CloseIcon fontSize="small" />
-            </button>
-          </Box>
+          {headerComponent ?? (
+            <Box className="flex h-14 shrink-0 items-center justify-between border-b-[0.5px]  border-app-border px-4">
+              <Typography
+                id="transition-modal-title"
+                variant="inherit"
+                className="text-base font-semibold text-app-text"
+              >
+                {title}
+              </Typography>
+              <button
+                type="button"
+                aria-label="Close"
+                className="flex h-6 w-6 items-center justify-center cursor-pointer hover:border hover:border-app-border rounded-sm text-app-text-muted transition-colors hover:bg-app-surface hover:text-app-error"
+                onClick={onClose}
+              >
+                <CloseIcon fontSize="small" />
+              </button>
+            </Box>
+          )}
 
           {/* Body */}
-          <Box className="custom-scrollbar flex-grow overflow-y-auto bg-app-surface p-4 text-app-text">
+          <Box
+            className={
+              bodyClassName ??
+              "custom-scrollbar flex-grow overflow-y-auto bg-app-surface p-4 text-app-text"
+            }
+          >
             {children}
           </Box>
 

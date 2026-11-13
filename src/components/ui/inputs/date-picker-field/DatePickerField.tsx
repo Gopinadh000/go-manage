@@ -5,11 +5,14 @@ import type { DatePickerProps } from "./date-picker.types";
 const DatePickerField = ({
   label,
   value,
+  minDate,
+  maxDate,
   required = false,
   disabled = false,
   error,
   placeholder = "Select date",
   onChange,
+  id,
 }: DatePickerProps) => {
   return (
     <div className="flex w-full flex-col gap-1">
@@ -21,6 +24,8 @@ const DatePickerField = ({
       )}
 
       <DesktopDatePicker
+        minDate={minDate}
+        maxDate={maxDate}
         value={value}
         onChange={onChange}
         disabled={disabled}
@@ -30,9 +35,10 @@ const DatePickerField = ({
             clearable: true,
           },
           textField: {
+            id,
             fullWidth: true,
             size: "small",
-            //  placeholder={placeholder},
+            placeholder,
             error: !!error,
             helperText: error,
           },
