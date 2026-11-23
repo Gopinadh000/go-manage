@@ -8,6 +8,8 @@ const DataTable = ({
   tableUrlConfig,
   refreshKey,
   customCells,
+  onTotalItemsChange,
+  onRowClick,
 }: DataTableProps) => {
   const { pageName, payloadParams } = tableUrlConfig;
 
@@ -47,6 +49,7 @@ const DataTable = ({
       }
 
       const responseData = resData.data;
+      onTotalItemsChange?.(Number(responseData.pagination?.totalItems ?? 0));
       setTableData({
         ...responseData,
         headers: responseData.headers ?? [],
@@ -55,7 +58,7 @@ const DataTable = ({
     } catch (error) {
       console.error("Failed to fetch table data:", error);
     }
-  }, [baseUrl, GET, pagination.pageSize, payloadParams]);
+  }, [baseUrl, GET, onTotalItemsChange, pagination.pageSize, payloadParams]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -130,7 +133,16 @@ const DataTable = ({
               items?.map((item) => (
                 <tr
                   key={item[rowKey]}
-                  className="group border-b border-app-border hover:bg-app-bg "
+                  onClick={() => onRowClick?.(item)}
+                  onKeyDown={(event) => {
+                    if (event.target !== event.currentTarget) return
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault()
+                      onRowClick?.(item)
+                    }
+                  }}
+                  tabIndex={onRowClick ? 0 : undefined}
+                  className={`group border-b border-app-border hover:bg-app-bg ${onRowClick ? "cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-app-primary-500" : ""}`}
                 >
                   {headers.map((header) => (
                     <td
@@ -142,6 +154,7 @@ const DataTable = ({
                           className="w-4 h-4 rounded-none outline-none checked:bg-app-primary-50"
                           type="checkbox"
                           checked={selectedRows.includes(item[rowKey])}
+                          onClick={(event) => event.stopPropagation()}
                           onChange={() => handleSelectRow(item[rowKey])}
                         />
                       ) : getCustomCell(header.key) ? (

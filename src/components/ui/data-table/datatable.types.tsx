@@ -33,4 +33,6 @@ export interface DataTableProps {
     tableUrlConfig : TableUrlConfigProps;
     refreshKey : string;
     customCells?: CustomCell[];
+    onTotalItemsChange?: (totalItems: number) => void;
+    onRowClick?: (row: Record<string, unknown>) => void;
 };

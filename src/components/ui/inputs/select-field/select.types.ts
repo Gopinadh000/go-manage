@@ -20,6 +20,7 @@ export interface SelectProps {
   label?: string;
   required?: boolean;
   placeholder?: string;
+  autoOpen?: boolean;
   value?: string | number;
   options: SelectOption[];
   onChange: (event: SelectChangeEvent) => void;

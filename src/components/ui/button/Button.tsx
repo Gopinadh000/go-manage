@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 interface ButtonProps {
-  label: string
+  label?: string
   onClick?: () => void
   variant?: 'outlined' | 'contained'
   startIcon?: ReactNode
@@ -30,7 +30,7 @@ const Button = ({
   startIcon,
   endIcon,
   onClick,
-  label = 'Submit',
+  label,
   type = 'button',
   variant = 'contained',
   size = 'md',
@@ -54,7 +54,7 @@ const Button = ({
       `}
     >
       {startIcon ? <span className="inline-flex">{startIcon}</span> : null}
-      {label}
+       {label && <span>{label}</span>}
       {endIcon ? <span className="inline-flex">{endIcon}</span> : null}
     </button>
   )

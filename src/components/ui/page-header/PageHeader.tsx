@@ -1,7 +1,7 @@
 import React from "react";
 
 type PageHeaderProps = {
-  title: string;
+  title: React.ReactNode;
   subtitle: string;
   children?: React.ReactNode;
 };
@@ -13,8 +13,8 @@ const PageHeader = ({ title, subtitle, children }: PageHeaderProps) => {
         flex-col
         gap-3
         rounded-md
-        px-4
-        py-3
+        px-2
+        py-2
         mb-3
 
         tablet:flex-row
@@ -22,7 +22,7 @@ const PageHeader = ({ title, subtitle, children }: PageHeaderProps) => {
         tablet:justify-between
       ">
       <div className="min-w-0">
-        <h1 className="truncate text-2xl font-bold text-app-text">{title}</h1>
+        <h2 className="truncate text-xl font-semibold text-app-text">{title}</h2>
         {subtitle && (
           <p className="mt-0.5 text-xs text-app-text-muted">
             {subtitle}

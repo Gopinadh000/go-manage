@@ -43,7 +43,7 @@ const TablePagination = ({ pagination, onPageChange }: PaginationProps) => {
   };
 
   return (
-    <div className="h-[60px] shrink-0 flex items-center justify-between border rounded-b-sm border-app-border px-4">
+    <div className="h-[50px] shrink-0 flex items-center justify-between border  rounded-b-sm border-app-border px-4">
       <div>
         <div className="text-sm text-app-text-muted">
           Displaying <strong>{startItem}</strong>

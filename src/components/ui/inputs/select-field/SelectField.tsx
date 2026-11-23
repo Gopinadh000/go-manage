@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   FormControl,
   FormHelperText,
@@ -18,14 +18,19 @@ const Select = ({
   disabled = false,
   required = false,
   placeholder = "Select an option",
+  autoOpen = false,
 }: SelectProps) => {
+  const [open, setOpen] = useState(autoOpen);
+  const hasCurrentValue =
+    value !== undefined &&
+    value !== "" &&
+    !options.some((option) => String(option.value) === String(value));
+
   return (
     <div className="flex flex-col gap-1 w-full">
-      {/* Label */}
       {label && (
         <label htmlFor={name} className="text-sm font-medium text-app-text">
           {label}
-
           {required && <span className="ml-1 text-red-500">*</span>}
         </label>
       )}
@@ -37,6 +42,9 @@ const Select = ({
           value={value}
           disabled={disabled}
           onChange={onChange}
+          open={autoOpen ? open : undefined}
+          onOpen={autoOpen ? () => setOpen(true) : undefined}
+          onClose={autoOpen ? () => setOpen(false) : undefined}
           displayEmpty
           sx={{
             borderRadius: "4px",
@@ -69,7 +77,7 @@ const Select = ({
             }
 
             const selectedOption = options.find(
-              (option) => option.value === selected
+              (option) => String(option.value) === String(selected)
             );
 
             return selectedOption?.label ?? selected;
@@ -86,6 +94,11 @@ const Select = ({
             },
           }}
         >
+          {hasCurrentValue && (
+            <MenuItem value={value} disabled>
+              {String(value)}
+            </MenuItem>
+          )}
           {options?.length > 0 ?  options?.map((option) => (
             <MenuItem key={option.value} value={option.value}>
               {option.label}

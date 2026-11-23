@@ -59,36 +59,32 @@ body,
   min-height: 100%;
 }
 
+html {
+  font-size: 14px;
+}
+
 body {
   margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
   background-color: var(--app-bg, #f3f4f6);
   color: var(--app-text, #111827);
   font-family: system-ui, sans-serif;
-  max-height: 90dvh;
-  overflow-y: hidden;
+  line-height: 1.45;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 
-.custom-scrollbar::-webkit-scrollbar {
-  height: 10px;
-  width: 10px;
-}
-
+html,
+body,
 .custom-scrollbar {
-  scrollbar-color: #9ca3af #e5e7eb;
-  scrollbar-width: thin;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: #e5e7eb;
-  border-radius: 10px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #9ca3af;
-  border-radius: 10px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #6b7280;
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+.custom-scrollbar::-webkit-scrollbar {
+  display: display-outside;
 }
