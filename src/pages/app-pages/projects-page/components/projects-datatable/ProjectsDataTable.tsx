@@ -6,8 +6,15 @@ import { useGraphQL } from "../../../../../services/api/useGrapghQL";
 import { DELETE_PROJECT_MUTATION } from "../../../../../graphql/mutations/project.mutations";
 import { Link } from "react-router-dom";
 import UpdateProjectModal from "../update-project/UpdateProjectModal";
+import { getProjectIcon } from "../../project-icons";
 
 type ProjectRow = Record<string, unknown>;
+
+interface ProjectsDataTableProps {
+  refreshKey: string;
+  reloadTable: () => void;
+  onTotalItemsChange: (totalItems: number) => void;
+}
 
 const getText = (row: ProjectRow, ...keys: string[]) => {
   for (const key of keys) {
@@ -27,7 +34,11 @@ const ProjectTaskLink = ({ value, row }: { value: unknown; row: ProjectRow }) =>
   return (
     <Link
       to={`/projects/${encodeURIComponent(projectId)}/tasks`}
-      state={{ projectName, projectDescription }}
+      state={{
+        projectName,
+        projectDescription,
+        projectIcon: getText(row, "projectIcon", "project_icon"),
+      }}
       className="cursor-pointer text-app-primary-900 hover:underline"
     >
       {String(value ?? "")}
@@ -35,7 +46,21 @@ const ProjectTaskLink = ({ value, row }: { value: unknown; row: ProjectRow }) =>
   );
 };
 
-const ProjectsDataTable = ({ refreshKey, reloadTable }) => {
+const ProjectNameCell = ({ value, row }: { value: unknown; row: ProjectRow }) => {
+  const icon = getProjectIcon(getText(row, "projectIcon", "project_icon"));
+  return (
+    <div className="flex min-w-0 items-center gap-2.5">
+      <img src={icon.src} alt="" className="h-7 w-7 shrink-0" />
+      <ProjectTaskLink value={value} row={row} />
+    </div>
+  );
+};
+
+const ProjectsDataTable = ({
+  refreshKey,
+  reloadTable,
+  onTotalItemsChange,
+}: ProjectsDataTableProps) => {
   const { execute } = useGraphQL();
   const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
 
@@ -71,6 +96,7 @@ const ProjectsDataTable = ({ refreshKey, reloadTable }) => {
         tableUrlConfig={{ pageName: "/projects" }}
         rowKey="projectid"
         refreshKey={refreshKey}
+        onTotalItemsChange={onTotalItemsChange}
         customCells={[
           {
             fieldName: "projectkey",
@@ -78,7 +104,7 @@ const ProjectsDataTable = ({ refreshKey, reloadTable }) => {
           },
           {
             fieldName: "projectName",
-            cell: (value: unknown, row: ProjectRow) => <ProjectTaskLink value={value} row={row} />,
+            cell: (value: unknown, row: ProjectRow) => <ProjectNameCell value={value} row={row} />,
           },
           {
             fieldName: "projectOwner",

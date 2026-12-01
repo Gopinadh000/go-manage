@@ -13,6 +13,14 @@ function StatusDonutChart({
   total: number
   totalLabel: string
 }) {
+  const statusColors = [
+    '#3b82f6',
+    '#10b981',
+    '#a855f7',
+    '#f59e0b',
+    '#ef4444',
+    '#06b6d4',
+  ]
   const radius = 57
   const circumference = 2 * Math.PI * radius
   const statusTotal = statuses.reduce((sum, status) => sum + status.value, 0)
@@ -25,6 +33,7 @@ function StatusDonutChart({
           <svg viewBox="0 0 140 140" className="h-full w-full -rotate-90" role="img" aria-label={`${title} breakdown`}>
             {statuses.map((status, index) => {
               const length = statusTotal > 0 ? (status.value / statusTotal) * circumference : 0
+              const color = status.color ?? statusColors[index % statusColors.length]
               const previousValues = statuses
                 .slice(0, index)
                 .reduce((sum, item) => sum + item.value, 0)
@@ -36,7 +45,7 @@ function StatusDonutChart({
                   cy="70"
                   r={radius}
                   fill="none"
-                  stroke={status.color}
+                  stroke={color}
                   strokeWidth="19"
                   strokeDasharray={`${length} ${circumference - length}`}
                   strokeDashoffset={offset}
@@ -50,10 +59,13 @@ function StatusDonutChart({
           </div>
         </div>
         <ul className="w-full space-y-3 laptop:w-auto laptop:min-w-36">
-          {statuses.map((status) => (
+          {statuses.map((status, index) => (
             <li key={status.label} className="flex items-center justify-between gap-3 text-xs">
               <span className="flex items-center gap-2 text-app-text-secondary">
-                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: status.color }} />
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: status.color ?? statusColors[index % statusColors.length] }}
+                />
                 {status.label}
               </span>
               <span className="font-medium text-app-text">{status.value}</span>

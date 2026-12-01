@@ -5,7 +5,6 @@ import StatusDonutChart from './components/ProjectStatusSection'
 import RecentActivitySection from './components/RecentActivitySection'
 import UpcomingTasksCard from './components/UpcomingTasksCard'
 import UserStatusCard from './components/UserStatusCard'
-import dashboardData from './db-data.js'
 import type { DashboardData } from './dashboard.types'
 import { useApi } from '../../../services/api'
 import { useAuth } from '../../../services/context/auth-context/AuthContext'
@@ -18,8 +17,7 @@ interface DashboardApiResponse {
 
 const DashboardPage = () => {
   const { user, permissions, login } = useAuth()
-  const { GET } = useApi<DashboardApiResponse>()
-  const [data, setData] = useState<DashboardData>(dashboardData)
+  const { GET, data: dashboardResponse, error, loading, status } = useApi<DashboardApiResponse>()
   const [userStatus, setUserStatus] = useState(user?.userStatus || 'active')
   const fullName = useMemo(
     () => [user?.firstName, user?.lastName].filter(Boolean).join(' ').trim() || 'there',
@@ -35,14 +33,16 @@ const DashboardPage = () => {
 
   useEffect(() => {
     const loadDashboard = async () => {
-      const response = await GET('dashboard/overview')
-      if (!response) return
-      if (!response.status || !response.data) return
-      setData(response.data)
+      await GET('dashboard/overview')
     }
 
     void loadDashboard()
   }, [GET])
+
+  const data = dashboardResponse?.status ? dashboardResponse.data : null
+  const errorMessage = error?.message ||
+    dashboardResponse?.statusMessage ||
+    'Dashboard data is unavailable. Please try again later.'
 
   return (
     <div className="flex min-h-0 flex-col gap-4 pb-2">
@@ -61,7 +61,15 @@ const DashboardPage = () => {
         </div>
       </header>
 
-      <div className="flex min-w-0 flex-col gap-4">
+      {loading || status === 'idle' ? (
+        <p role="status" className="py-8 text-center text-sm text-app-text-muted">
+          Loading dashboard...
+        </p>
+      ) : error || !data ? (
+        <div role="alert" className="rounded-md border border-app-border p-4 text-sm text-app-error">
+          {errorMessage}
+        </div>
+      ) : <div className="flex min-w-0 flex-col gap-4">
         <div className="grid min-w-0 grid-cols-1 items-start gap-4 laptop:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-3">
             <DashboardMetricCards title="My Projects" metrics={data.projectMetrics} />
@@ -86,7 +94,7 @@ const DashboardPage = () => {
           <RecentActivitySection activities={data.activities} />
           <UpcomingTasksCard tasks={data.upcomingTasks} />
         </div>
-      </div>
+      </div>}
     </div>
   )
 }

@@ -30,5 +30,5 @@ export interface DashboardData {
 export interface DashboardStatus {
   label: string
   value: number
-  color: string
+  color?: string
 }

@@ -10,6 +10,7 @@ export const CREATE_PROJECT_MUTATION = `
             id
             name
             key
+            icon
             description
             status
             createdAt

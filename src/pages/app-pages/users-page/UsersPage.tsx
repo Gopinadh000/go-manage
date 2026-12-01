@@ -57,7 +57,7 @@ const UsersPage = () => {
       />
       <div className="flex-1 min-h-0 ">
         {activeView === "list" && <UsersDataTable reloadTable={refreshKey} />}
-        {activeView === "dashboard" && <UserCards />}
+        {activeView === "dashboard" && <UserCards reloadTable={refreshKey} />}
       </div>
       <CreateUser
         open={open}

@@ -6,6 +6,7 @@ import ProjectsPage from "../../pages/app-pages/projects-page/ProjectsPage";
 import ProjectTasksPage from "../../pages/app-pages/tasks-page/ProjectTasksPage";
 import SettingsPage from "../../pages/app-pages/settings-page/SettingsPage";
 import TasksPage from "../../pages/app-pages/tasks-page/TasksPage";
+import TaskDetailPage from "../../pages/app-pages/task-detail-page/TaskDetailPage";
 import UsersPage from "../../pages/app-pages/users-page/UsersPage";
 import PageNotFound from "../../pages/error-pages/not-found-page/PageNotFound";
 import PermissionGate from "../../components/ui/permission-gate/PermissionGate";
@@ -42,6 +43,11 @@ const routesList = [
     id: 4,
     path: "/tasks",
     element: withPermission("tasks:view", <TasksPage />),
+  },
+  {
+    id: 12,
+    path: "/tasks/:taskId",
+    element: withPermission("tasks:view", <TaskDetailPage />),
   },
   {
     id: 5,

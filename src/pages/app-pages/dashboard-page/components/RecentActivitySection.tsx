@@ -2,6 +2,20 @@ import { memo } from 'react'
 import type { DashboardData } from '../dashboard.types'
 import { dashboardCardClass, MemberAvatar, SectionHeading, ViewAllButton } from './DashboardPrimitives'
 
+const formatActivityTime = (value: string) => {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+
+  const minutes = Math.max(0, Math.floor((Date.now() - date.getTime()) / 60_000))
+  if (minutes < 1) return 'just now'
+  if (minutes < 60) return `${minutes}m ago`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours}h ago`
+  const days = Math.floor(hours / 24)
+  if (days < 7) return `${days}d ago`
+  return date.toLocaleDateString()
+}
+
 function RecentActivitySection({
   activities,
 }: {
@@ -26,7 +40,9 @@ function RecentActivitySection({
               </p>
               <p className="mt-0.5 text-[10px] text-app-text-muted">in {activity.project}</p>
             </div>
-            <time className="shrink-0 pt-0.5 text-[10px] text-app-text-muted">{activity.time}</time>
+            <time dateTime={activity.time} className="shrink-0 pt-0.5 text-[10px] text-app-text-muted">
+              {formatActivityTime(activity.time)}
+            </time>
           </li>
         ))}
       </ul>

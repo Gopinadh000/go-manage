@@ -1,54 +1,35 @@
-import React from "react";
+import { useEffect } from "react";
+import { useApi } from "../../../../../services/api";
 import UserCard from "./components/UserCard";
 
-export const users = [
-  {
-    id: 1,
-    firstName: "John",
-    lastName: "Doe",
-    role: "Admin",
-    designation: "Product Manager",
-    email: "john.doe@company.com",
-    mobile: "+91 98765 43210",
-    status: "active",
-    profilePic: "https://i.pravatar.cc/150?img=12",
-  },
-  {
-    id: 2,
-    firstName: "Sarah",
-    lastName: "Wilson",
-    role: "Manager",
-    designation: "Project Manager",
-    email: "sarah.wilson@company.com",
-    mobile: "+91 98765 43211",
-    status: "active",
-    profilePic: "https://i.pravatar.cc/150?img=47",
-  },
-  {
-    id: 3,
-    firstName: "Michael",
-    lastName: "Chen",
-    role: "Developer",
-    designation: "Frontend Developer",
-    email: "michael.chen@company.com",
-    mobile: "+91 98765 43212",
-    status: "inactive",
-    profilePic: "https://i.pravatar.cc/150?img=11",
-  },
-  {
-    id: 4,
-    firstName: "Emily",
-    lastName: "Davis",
-    role: "Designer",
-    designation: "UI/UX Designer",
-    email: "emily.davis@company.com",
-    mobile: "+91 98765 43213",
-    status: "active",
-    profilePic: "https://i.pravatar.cc/150?img=32",
-  },
-];
+interface UserRecord {
+  userPublicId: string
+  firstName: string
+  lastName: string
+  role?: string | { label?: string }
+  email: string
+  status: string
+  profilePic?: string | null
+}
 
-const UserCards = () => {
+interface UsersResponse {
+  status: boolean
+  statusMessage?: string
+  data?: {
+    items?: UserRecord[]
+  }
+}
+
+const UserCards = ({ reloadTable }: { reloadTable: number | string }) => {
+  const { GET, data, error, loading, status } = useApi<UsersResponse>()
+
+  useEffect(() => {
+    void GET('/users/table?page=1&pageSize=100')
+  }, [GET, reloadTable])
+
+  const users = data?.status ? data.data?.items ?? [] : []
+  const errorMessage = error?.message || data?.statusMessage || 'Unable to load users.'
+
   return (
     <div
       className="
@@ -72,9 +53,23 @@ const UserCards = () => {
           desktop:grid-cols-4
         "
       >
-        {users.map((user) => (
-          <UserCard key={user.id} user={user} />
-        ))}
+        {loading || status === "idle" ? (
+          <p role="status" className="col-span-full py-8 text-center text-sm text-app-text-muted">
+            Loading users...
+          </p>
+        ) : error || !data?.status ? (
+          <p role="alert" className="col-span-full py-8 text-center text-sm text-app-error">
+            {errorMessage}
+          </p>
+        ) : users.length > 0 ? (
+          users.map((user) => (
+            <UserCard key={user.userPublicId} user={user} />
+          ))
+        ) : (
+          <p className="col-span-full py-8 text-center text-sm text-app-text-muted">
+            No users found.
+          </p>
+        )}
       </div>
     </div>
   );

@@ -1,24 +1,23 @@
 import MoreVertIcon from "@mui/icons-material/MoreVert";
-import PhoneOutlinedIcon from "@mui/icons-material/PhoneOutlined";
 import { MailOutlineOutlined } from "@mui/icons-material";
+import UserAvatar from "../../UserAvatar";
 
 interface UserCardProps {
   user: {
-    id: number;
+    userPublicId: string;
     firstName: string;
     lastName: string;
-    role: string;
-    designation: string;
+    role?: string | { label?: string };
     email: string;
-    mobile: string;
     status: string;
-    profilePic: string;
+    profilePic?: string | null;
   };
 }
 
 const UserCard = ({ user }: UserCardProps) => {
-  const fullName = `${user.firstName} ${user.lastName}`;
-  const isActive = user.status === "active";
+  const fullName = [user.firstName, user.lastName].filter(Boolean).join(" ");
+  const role = typeof user.role === "string" ? user.role : user.role?.label;
+  const isActive = user.status?.toLowerCase() === "active";
 
   return (
     <div
@@ -43,17 +42,11 @@ const UserCard = ({ user }: UserCardProps) => {
         <div className="flex min-w-0 items-center gap-3">
           {/* Avatar */}
           <div className="relative shrink-0">
-            <img
+            <UserAvatar
+              firstName={user.firstName}
+              lastName={user.lastName}
               src={user.profilePic}
-              alt={fullName}
-              className="
-                h-14
-                w-14
-                rounded-full
-                object-cover
-                ring-2
-                ring-app-surface
-              "
+              variant="rounded"
             />
             <span
               className={`
@@ -72,30 +65,12 @@ const UserCard = ({ user }: UserCardProps) => {
 
           {/* Name + Role */}
           <div className="min-w-0">
-            <h3 className="truncate text-[15px] font-semibold text-app-text">
+            <h3 className="truncate text-sm font-semibold text-app-text">
               {fullName}
             </h3>
             <div className="mt-1.5 flex min-w-0 flex-wrap gap-1.5">
-              <span className="inline-flex items-center rounded-full bg-app-primary-50 px-2 py-0.5 text-[11px] font-medium text-app-primary-800">
-                {user.role}
-              </span>
-
-              <span
-                className="
-                  inline-flex
-                  max-w-[140px]
-                  truncate
-                  items-center
-                  rounded-full
-                  bg-app-surface-muted
-                  px-2
-                  py-0.5
-                  text-[11px]
-                  font-medium
-                  text-app-text-secondary
-                "
-              >
-                {user.designation}
+              <span className="inline-flex items-center rounded-full bg-app-primary-50 px-1.5 py-0.5 text-[10px] font-medium text-app-primary-800">
+                {role || "No role"}
               </span>
             </div>
           </div>
@@ -149,26 +124,6 @@ const UserCard = ({ user }: UserCardProps) => {
           </span>
         </div>
 
-        <div className="flex min-w-0 items-center gap-2.5">
-          <div
-            className="
-              flex
-              h-7
-              w-7
-              shrink-0
-              items-center
-              justify-center
-              rounded-md
-              bg-app-surface-muted
-              text-app-text-muted
-            "
-          >
-            <PhoneOutlinedIcon sx={{ fontSize: 16 }} />
-          </div>
-          <span className="text-[12px] text-app-text-secondary">
-            {user.mobile}
-          </span>
-        </div>
       </div>
     </div>
   );

@@ -1,14 +1,14 @@
-import React from "react";
 import DataTable from "../../../../../components/ui/data-table/DataTable";
 import { EditOutlined } from "@mui/icons-material";
 import { DeleteOutlineOutlined } from "@mui/icons-material";
+import UserAvatar from "../UserAvatar";
 
-const UsersDataTable = ({ reloadTable }: any) => {
-  const handleEdit = (row: any) => {
+const UsersDataTable = ({ reloadTable }: { reloadTable: number }) => {
+  const handleEdit = (row: Record<string, unknown>) => {
     console.log("Edit user:", row);
   };
 
-  const handleDelete = (row: any) => {
+  const handleDelete = (row: Record<string, unknown>) => {
     console.log("Delete user:", row);
   };
 
@@ -16,17 +16,51 @@ const UsersDataTable = ({ reloadTable }: any) => {
     <div className="flex flex-col h-full bg-app-bg">
       <DataTable
         rowKey="userPublicId"
-        refreshKey={reloadTable}
+        refreshKey={String(reloadTable)}
         tableUrlConfig={{ pageName: "/users" }}
         customCells={[
           {
+            fieldName: "fullName",
+            cell: (_value: unknown, row: Record<string, unknown>) => {
+              const firstName = typeof row.firstName === "string" ? row.firstName : "";
+              const lastName = typeof row.lastName === "string" ? row.lastName : "";
+              const profilePic = typeof row.profilePic === "string" ? row.profilePic : null;
+              const fullName = [firstName, lastName].filter(Boolean).join(" ");
+
+              return (
+                <div className="flex min-w-[180px] items-center gap-3">
+                  <UserAvatar
+                    firstName={firstName}
+                    lastName={lastName}
+                    src={profilePic}
+                    variant="rounded"
+                    size="small"
+                  />
+                  <span className="font-medium text-app-text">{fullName}</span>
+                </div>
+              );
+            },
+          },
+          {
             fieldName: "role",
-            cell: (value: any, row: any) => <div>{value?.label}</div>,
+            cell: (value: unknown) => {
+              const label =
+                typeof value === "object" &&
+                value !== null &&
+                "label" in value &&
+                typeof value.label === "string"
+                  ? value.label
+                  : typeof value === "string"
+                    ? value
+                    : "";
+              return <div>{label}</div>;
+            },
           },
           {
             fieldName: "status",
-            cell: (value: string, row: any) => {
-              const isActive = value?.toLowerCase() === "active";
+            cell: (value: unknown) => {
+              const status = typeof value === "string" ? value : "Unknown";
+              const isActive = status.toLowerCase() === "active";
               return (
                 <span
                   className={`
@@ -43,14 +77,14 @@ const UsersDataTable = ({ reloadTable }: any) => {
                     }
                   `}
                 >
-                  {value}
+                  {status}
                 </span>
               );
             },
           },
           {
             fieldName: "action",
-            cell: (_value: any, row: any) => (
+            cell: (_value: unknown, row: Record<string, unknown>) => (
               <div className="flex items-center gap-1 group-hover:opacity-100 ">
                 <button
                   type="button"

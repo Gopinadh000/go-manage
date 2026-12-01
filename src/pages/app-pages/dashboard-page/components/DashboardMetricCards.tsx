@@ -32,6 +32,8 @@ function DashboardMetricCards({
   title: string
   metrics: DashboardMetric[]
 }) {
+  const compact = metrics.length > 2
+
   return (
     <section aria-label={title}>
       <h2 className="mb-2 text-sm font-semibold text-app-text">{title}</h2>
@@ -39,12 +41,29 @@ function DashboardMetricCards({
         {metrics.map((metric) => {
           const Icon = metricIcons[metric.icon]
           return (
-            <article key={metric.label} className={`${dashboardCardClass} flex min-h-20 items-center gap-3 p-3`}>
-              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${metricColors[metric.icon]}`}>
+            <article
+              key={metric.label}
+              className={`${dashboardCardClass} flex min-h-20 items-center ${
+                compact ? 'gap-2 p-2' : 'gap-3 p-3'
+              }`}
+            >
+              <span
+                className={`flex shrink-0 items-center justify-center rounded-full ${
+                  compact ? 'h-7 w-7' : 'h-10 w-10'
+                } ${metricColors[metric.icon]}`}
+              >
                 <Icon fontSize="small" />
               </span>
               <div className="min-w-0">
-                <p className="truncate text-xs text-app-text-muted">{metric.label}</p>
+                <p
+                  className={`text-app-text-muted ${
+                    compact
+                      ? 'break-words text-[11px] leading-4'
+                      : 'truncate text-xs'
+                  }`}
+                >
+                  {metric.label}
+                </p>
                 <p className="mt-0.5 text-xl font-semibold leading-6 text-app-text">{metric.value}</p>
               </div>
             </article>

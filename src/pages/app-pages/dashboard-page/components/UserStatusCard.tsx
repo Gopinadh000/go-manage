@@ -1,11 +1,12 @@
 import { memo, useState } from 'react'
 import Switch from '@mui/material/Switch'
-import { useApi } from '../../../../services/api'
+import { useGraphQL } from '../../../../services/api/useGrapghQL'
+import { UPDATE_MY_STATUS_MUTATION } from '../../../../graphql/mutations/user.mutations'
 import { dashboardCardClass } from './DashboardPrimitives'
 
-interface UserStatusResponse {
+interface UpdateMyStatusResponse {
   status: boolean
-  statusMessage?: string
+  statusMessage: string
   data?: { userStatus: string }
 }
 
@@ -16,21 +17,34 @@ function UserStatusCard({
   userStatus: string
   onStatusChange: (status: string) => void
 }) {
-  const { PATCH, loading, error } = useApi<UserStatusResponse>()
+  const { execute, loading } = useGraphQL()
   const [statusMessage, setStatusMessage] = useState('')
   const isActive = userStatus.toLowerCase() === 'active'
 
   const handleStatusChange = async (active: boolean) => {
     const nextStatus = active ? 'active' : 'inactive'
     setStatusMessage('')
-    const response = await PATCH('users/me/status', { userStatus: nextStatus })
 
-    if (!response?.status || !response.data) {
-      setStatusMessage(response?.statusMessage || error?.message || 'Could not update your status.')
-      return
+    try {
+      const result = await execute<
+        { updateMyStatus: UpdateMyStatusResponse },
+        { userStatus: string }
+      >(UPDATE_MY_STATUS_MUTATION, { userStatus: nextStatus })
+      const response = result.updateMyStatus
+
+      if (!response.status || !response.data) {
+        setStatusMessage(response.statusMessage || 'Could not update your status.')
+        return
+      }
+
+      onStatusChange(response.data.userStatus)
+    } catch (requestError) {
+      setStatusMessage(
+        requestError instanceof Error
+          ? requestError.message
+          : 'Could not update your status.',
+      )
     }
-
-    onStatusChange(response.data.userStatus)
   }
 
   return (

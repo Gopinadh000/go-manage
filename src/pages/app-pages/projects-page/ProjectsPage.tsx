@@ -11,6 +11,7 @@ const ProjectsPage = () => {
   const { can } = usePermission();
   const { refreshKey, refreshTable } = useTableRefresh();
   const [open, setOpen] = useState(false);
+  const [projectCount, setProjectCount] = useState<number | null>(null);
 
   const canCreateProject = can('projects:create');
 
@@ -18,7 +19,11 @@ const ProjectsPage = () => {
     <div className='h-full  border-app-border rounded-md flex flex-col overflow-hidden'>
       <PageHeader
         title='Projects'
-        subtitle='6 projects in your workspace'
+        subtitle={
+          projectCount === null
+            ? 'Projects in your workspace'
+            : `${projectCount} ${projectCount === 1 ? 'project' : 'projects'} in your workspace`
+        }
       >
         {canCreateProject && (
           <Button
@@ -33,6 +38,7 @@ const ProjectsPage = () => {
         <ProjectsDataTable
           refreshKey={refreshKey}
           reloadTable={refreshTable}
+          onTotalItemsChange={setProjectCount}
         />
       </div>
       <CreateProjectModal
