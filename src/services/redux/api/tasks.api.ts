@@ -5,6 +5,14 @@ import type {
   CreateTaskPayload,
   CreateTaskResponse,
 } from '../../../pages/app-pages/tasks-page/components/create-task/create-task.types'
+import type {
+  TaskApiListResponse,
+  TaskApiResponse,
+  TaskComment,
+  TaskDetail,
+  TaskHistoryEntry,
+} from '../../../pages/app-pages/task-detail-page/task-detail.types'
+import type { UsersTableResponse } from '../../../pages/app-pages/tasks-page/components/create-task/create-task.types'
 
 interface AxiosQueryArgs {
   url: string
@@ -48,7 +56,7 @@ const axiosBaseQuery: BaseQueryFn<AxiosQueryArgs, unknown, AxiosQueryError> =
 export const tasksApi = createApi({
   reducerPath: 'tasksApi',
   baseQuery: axiosBaseQuery,
-  tagTypes: ['Task'],
+  tagTypes: ['Task', 'TaskComments', 'TaskHistory', 'TaskUsers'],
   endpoints: (builder) => ({
     createTask: builder.mutation<CreateTaskResponse, CreateTaskPayload>({
       query: (task) => ({
@@ -56,9 +64,77 @@ export const tasksApi = createApi({
         method: 'POST',
         data: task,
       }),
-      invalidatesTags: ['Task'],
+      invalidatesTags: [{ type: 'Task', id: 'LIST' }],
+    }),
+    getTask: builder.query<TaskApiResponse<TaskDetail>, string>({
+      query: (taskId) => ({
+        url: `/tasks/${encodeURIComponent(taskId)}`,
+        method: 'GET',
+      }),
+      providesTags: (_result, _error, taskId) => [{ type: 'Task', id: taskId }],
+    }),
+    updateTask: builder.mutation<
+      TaskApiResponse<TaskDetail>,
+      { taskId: string; changes: Partial<TaskDetail> & Record<string, unknown> }
+    >({
+      query: ({ taskId, changes }) => ({
+        url: `/tasks/${encodeURIComponent(taskId)}`,
+        method: 'PUT',
+        data: changes,
+      }),
+      invalidatesTags: (_result, _error, { taskId }) => [
+        { type: 'Task', id: taskId },
+        { type: 'TaskHistory', id: taskId },
+      ],
+    }),
+    getTaskUsers: builder.query<UsersTableResponse, void>({
+      query: () => ({
+        url: '/users/table?page=1&pageSize=100',
+        method: 'GET',
+      }),
+      providesTags: ['TaskUsers'],
+    }),
+    getTaskComments: builder.query<TaskApiListResponse<TaskComment>, string>({
+      query: (taskId) => ({
+        url: `/tasks/${encodeURIComponent(taskId)}/comments`,
+        method: 'GET',
+      }),
+      providesTags: (_result, _error, taskId) => [
+        { type: 'TaskComments', id: taskId },
+      ],
+    }),
+    addTaskComment: builder.mutation<
+      TaskApiResponse<TaskComment>,
+      { taskId: string; comment: string }
+    >({
+      query: ({ taskId, comment }) => ({
+        url: `/tasks/${encodeURIComponent(taskId)}/comments`,
+        method: 'POST',
+        data: { comment },
+      }),
+      invalidatesTags: (_result, _error, { taskId }) => [
+        { type: 'TaskComments', id: taskId },
+        { type: 'TaskHistory', id: taskId },
+      ],
+    }),
+    getTaskHistory: builder.query<TaskApiListResponse<TaskHistoryEntry>, string>({
+      query: (taskId) => ({
+        url: `/tasks/${encodeURIComponent(taskId)}/history`,
+        method: 'GET',
+      }),
+      providesTags: (_result, _error, taskId) => [
+        { type: 'TaskHistory', id: taskId },
+      ],
     }),
   }),
 })
 
-export const { useCreateTaskMutation } = tasksApi
+export const {
+  useCreateTaskMutation,
+  useGetTaskQuery,
+  useUpdateTaskMutation,
+  useGetTaskUsersQuery,
+  useGetTaskCommentsQuery,
+  useAddTaskCommentMutation,
+  useGetTaskHistoryQuery,
+} = tasksApi

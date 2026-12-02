@@ -9,9 +9,9 @@ const GRAPHQL_BASE_URL = isProduction
 
 interface GraphQLResponse<T> {
   data?: T;
-  errors?: {
+  errors?: Array<{
     message: string;
-  };
+  }>;
 }
 
 export const useGraphQL = () => {
