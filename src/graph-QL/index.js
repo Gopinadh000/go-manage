@@ -17,6 +17,7 @@ const resolvers = {
     },
     Mutation: {
         ...projectResolver.Mutation,
+        ...userResolver.Mutation,
     },
 }
 

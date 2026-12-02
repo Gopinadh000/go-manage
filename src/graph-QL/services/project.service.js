@@ -1,12 +1,45 @@
-import { db } from '../../db-config/mysql-config.js';
+import { db, executeTransaction } from '../../db-config/mysql-config.js';
 import { generateProjectId } from '../../utils/common.js';
+
+const projectIconKeys = new Set([
+  'workspace',
+  'experiment',
+  'settings',
+  'computer',
+  'person',
+  'construction',
+  'mobile',
+  'design',
+  'chart',
+  'cloud',
+  'rocket',
+  'database',
+  'folder',
+]);
+
+const defaultProjectStatuses = [
+  { name: 'New', category: 'NEW' },
+  { name: 'In Progress', category: 'IN_PROGRESS' },
+  { name: 'On Hold', category: 'ON_HOLD' },
+  { name: 'Done', category: 'DONE' },
+];
+
+const validateProjectIcon = (icon = 'workspace') => {
+  if (!projectIconKeys.has(icon)) {
+    throw new Error('Invalid project icon');
+  }
+  return icon;
+};
 
 export const getProjectCards = async (context) => {
   const tenantId = context.tenantId;
 
   const [projects] = await db.query(
     `
-            SELECT id , public_id AS publicId , project_name AS name, description, owner_id , project_status AS status  FROM projects WHERE tenant_id =? 
+            SELECT id, public_id AS publicId, project_name AS name, description,
+                   project_icon AS icon, owner_id, project_status AS status
+            FROM projects
+            WHERE tenant_id = ?
             ORDER BY created_at DESC
             `,
     [tenantId]
@@ -42,45 +75,74 @@ export const createProject = async ({ input, context }) => {
     name,
     description,
     key,
+    icon = 'workspace',
     ownerId,
     isPrivate = 0,
     status = 'active',
   } = input;
+  const projectIcon = validateProjectIcon(icon);
 
-  const [result] = await db.query(
-    `
+  const project = await executeTransaction(async (connection) => {
+    const [result] = await connection.query(
+      `
         INSERT INTO projects (
             public_id,
             tenant_id,
             project_name,
             description,
             project_key,
+            project_icon,
             owner_id,
             created_by,
             is_private,
             project_status
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `,
-    [
-      projectPublicId,
-      tenantId,
-      name,
-      description ?? null,
-      key,
-      ownerId,
-      userId,
-      isPrivate,
-      status,
-    ]
-  );
+      [
+        projectPublicId,
+        tenantId,
+        name,
+        description ?? null,
+        key,
+        projectIcon,
+        ownerId,
+        userId,
+        isPrivate,
+        status,
+      ],
+    );
 
-  const [projects] = await db.query(
-    `
+    const statusValues = defaultProjectStatuses.flatMap((projectStatus, index) => [
+      result.insertId,
+      projectStatus.name,
+      projectStatus.category,
+      index,
+      index === 0,
+    ]);
+    const statusPlaceholders = defaultProjectStatuses
+      .map(() => '(?, ?, ?, ?, ?)')
+      .join(', ');
+    await connection.query(
+      `INSERT INTO project_statuses (
+         project_id, status_name, status_category, display_order, is_default
+       ) VALUES ${statusPlaceholders}`,
+      statusValues,
+    );
+    await connection.query(
+      `INSERT INTO project_members (tenant_id, project_id, user_id)
+       VALUES (?, ?, ?)
+       ON DUPLICATE KEY UPDATE user_id = VALUES(user_id)`,
+      [tenantId, result.insertId, ownerId],
+    );
+
+    const [projects] = await connection.query(
+      `
         SELECT
             public_id AS id,
             project_name AS name,
             project_key AS \`key\`,
+            project_icon AS icon,
             description,
             project_status AS status,
             created_at AS createdAt,
@@ -89,17 +151,20 @@ export const createProject = async ({ input, context }) => {
         WHERE id = ?
           AND tenant_id = ?
         `,
-    [result.insertId, tenantId]
-  );
+      [result.insertId, tenantId],
+    );
 
-  if (!projects.length) {
-    throw new Error('Project was created but could not be fetched');
-  }
+    if (!projects.length) {
+      throw new Error('Project was created but could not be fetched');
+    }
+
+    return projects[0];
+  });
 
   return {
     status: true,
     statusMessage: 'Project Created',
-    data: projects[0],
+    data: project,
   };
 };
 
@@ -110,6 +175,7 @@ export const getProjectByDatabaseId = async (databaseId, tenantId) => {
             p.public_id AS id,
             p.project_name AS name,
             p.project_key AS \`key\`,
+            p.project_icon AS icon,
             p.description,
             p.project_status AS status,
             p.start_date AS startDate,
@@ -155,6 +221,7 @@ export const getProjectByPublicId = async (publicId, tenantId) => {
             p.public_id AS id,
             p.project_name AS name,
             p.project_key AS \`key\`,
+            p.project_icon AS icon,
             p.description,
             p.project_status AS status,
             p.start_date AS startDate,
@@ -192,6 +259,7 @@ const mapProject = (project) => {
     id: project.id,
     name: project.name,
     key: project.key,
+    icon: project.icon,
     description: project.description,
     status: project.status,
     owner: project.ownerId
@@ -216,12 +284,18 @@ export const updateProject = async ({ tenantId, id, input }) => {
     endDate: 'end_date',
     isPrivate: 'is_private',
     status: 'project_status',
+    icon: 'project_icon',
   };
   const assignments = [];
   const values = [];
 
   for (const [inputKey, column] of Object.entries(updateColumns)) {
     if (Object.hasOwn(input, inputKey) && input[inputKey] !== undefined) {
+      if (inputKey === 'icon') {
+        values.push(validateProjectIcon(input[inputKey]));
+        assignments.push(`${column} = ?`);
+        continue;
+      }
       assignments.push(`${column} = ?`);
       values.push(input[inputKey]);
     }

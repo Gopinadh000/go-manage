@@ -20,6 +20,7 @@ const projectSchema = `#graphql
        id : ID!
        name : String!
        key : String!
+       icon : String!
        description :String
        status :  String
        owner : ProjectOwner
@@ -31,6 +32,7 @@ const projectSchema = `#graphql
        name :  String!
        description : String
        key : String!
+       icon : String
        ownerId : ID!
    }
 
@@ -40,6 +42,7 @@ const projectSchema = `#graphql
       startDate: String
       endDate: String
       ownerId: ID
+      icon: String
       isPrivate: Boolean
       status: String
    }

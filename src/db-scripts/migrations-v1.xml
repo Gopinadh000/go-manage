@@ -728,4 +728,83 @@
             GROUP BY r.id, r.name;
         ]]></sql>
     </migration-script>
+
+    <migration-script id="029" name="add-task-detail-metadata">
+        <sql><![CDATA[
+            ALTER TABLE tasks
+                ADD COLUMN labels JSON NULL,
+                ADD COLUMN extra_fields JSON NULL;
+        ]]></sql>
+    </migration-script>
+
+    <migration-script id="030" name="add-project-icon">
+        <sql><![CDATA[
+            ALTER TABLE projects
+                ADD COLUMN project_icon VARCHAR(40) NOT NULL DEFAULT 'workspace';
+        ]]></sql>
+    </migration-script>
+
+    <migration-script id="031" name="rename-legacy-project-todo-status">
+        <sql><![CDATA[
+            UPDATE IGNORE project_statuses
+            SET status_name = 'New',
+                status_category = 'NEW',
+                display_order = 0,
+                is_default = TRUE
+            WHERE status_name = 'To Do';
+        ]]></sql>
+    </migration-script>
+
+    <migration-script id="032" name="set-project-new-status-default">
+        <sql><![CDATA[
+            UPDATE project_statuses
+            SET status_category = 'NEW',
+                display_order = 0,
+                is_default = TRUE
+            WHERE status_name = 'New';
+        ]]></sql>
+    </migration-script>
+
+    <migration-script id="033" name="clear-other-project-status-defaults">
+        <sql><![CDATA[
+            UPDATE project_statuses
+            SET is_default = FALSE
+            WHERE status_name <> 'New';
+        ]]></sql>
+    </migration-script>
+
+    <migration-script id="034" name="seed-default-project-statuses">
+        <sql><![CDATA[
+            INSERT IGNORE INTO project_statuses (
+                project_id, status_name, status_category, display_order, is_default
+            )
+            SELECT p.id, status_defaults.status_name,
+                   status_defaults.status_category,
+                   status_defaults.display_order, status_defaults.is_default
+            FROM projects p
+            CROSS JOIN (
+                SELECT 'New' AS status_name, 'NEW' AS status_category,
+                       0 AS display_order, TRUE AS is_default
+                UNION ALL
+                SELECT 'In Progress', 'IN_PROGRESS', 1, FALSE
+                UNION ALL
+                SELECT 'On Hold', 'ON_HOLD', 2, FALSE
+                UNION ALL
+                SELECT 'Done', 'DONE', 3, FALSE
+            ) status_defaults
+            LEFT JOIN project_statuses existing_status
+              ON existing_status.project_id = p.id
+             AND existing_status.status_name = status_defaults.status_name
+            WHERE existing_status.id IS NULL;
+        ]]></sql>
+    </migration-script>
+
+    <migration-script id="035" name="add-project-owners-as-members">
+        <sql><![CDATA[
+            INSERT IGNORE INTO project_members (tenant_id, project_id, user_id)
+            SELECT tenant_id, id, owner_id
+            FROM projects
+            WHERE owner_id IS NOT NULL;
+        ]]></sql>
+    </migration-script>
 </migrations>

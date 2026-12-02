@@ -152,11 +152,11 @@ export const registerUser = async (req, res) => {
       );
     });
 
-  //  appEvents.emit("userCreated", {
-  //     userId: newUserId,
-  //     name: name.trim(),
-  //     email: normalizedEmail,
-  //   });
+    //  appEvents.emit("userCreated", {
+    //     userId: newUserId,
+    //     name: name.trim(),
+    //     email: normalizedEmail,
+    //   });
 
     return ReS(res, {
       status: true,

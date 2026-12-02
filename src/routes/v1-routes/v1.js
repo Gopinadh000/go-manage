@@ -5,6 +5,7 @@ import authRoutes from './auth.routes.js';
 import usersRoutes from './users.routes.js';
 import { cookieTokenAuth } from '.././../middlewares/jwt/jwtToken.js';
 import tasksRoutes from './tasks.routes.js';
+import dashboardRoutes from './dashboard.routes.js';
 
 const router = express.Router();
 
@@ -23,5 +24,6 @@ router.use('/projects', cookieTokenAuth, projectsRoutes);
 
 router.use('/users', cookieTokenAuth, usersRoutes);
 router.use('/tasks', cookieTokenAuth, tasksRoutes);
+router.use('/dashboard', cookieTokenAuth, dashboardRoutes);
 
 export { router };

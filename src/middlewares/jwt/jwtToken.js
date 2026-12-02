@@ -5,6 +5,7 @@ import jwt from 'jsonwebtoken';
 
 const JWT_KEY = process.env.APP_JWT_SECRET_KEY;
 const JWT_EXPIRES_IN = '60m';
+const AUTH_COOKIE_MAX_AGE_MS = 60 * 60 * 1000;
 export const AUTH_COOKIE_KEY = 'go_manage_auth_token';
 
 // Secure cookies only work over HTTPS. On localhost (HTTP) the browser
@@ -25,7 +26,7 @@ export const generateJWTAccesToken = (payloadUser) => {
 export const setAuthCookie = (res, token) => {
   return res.cookie(AUTH_COOKIE_KEY, token, {
     ...cookieOptions,
-    maxAge: 15 * 60 * 1000,
+    maxAge: AUTH_COOKIE_MAX_AGE_MS,
   });
 };
 
