@@ -1,9 +1,12 @@
 import { useState, type ReactNode } from 'react'
 import { AddOutlined } from '@mui/icons-material'
+import ChevronRightOutlined from '@mui/icons-material/ChevronRightOutlined'
+import { Link } from 'react-router-dom'
 import Button from '../../../../components/ui/button/Button'
 import PageHeader from '../../../../components/ui/page-header/PageHeader'
 import Tabs from '../../../../components/ui/tabs/Tabs'
 import type { TaskView, WorkspaceMode } from '../tasks.types'
+import { getProjectIcon } from '../../projects-page/project-icons'
 import TaskList from './TaskList'
 import TaskBoard from './TaskBoard'
 import CreateTaskModal from './create-task/CreateTaskModal'
@@ -20,6 +23,7 @@ interface TaskWorkspaceProps {
   projectId?: string
   projectName?: string
   projectDescription?: string
+  projectIcon?: string
   actionsSlot?: ReactNode
 }
 
@@ -29,6 +33,7 @@ const TaskWorkspace = ({
   projectId,
   projectName,
   projectDescription,
+  projectIcon,
   actionsSlot,
 }: TaskWorkspaceProps) => {
   const [createTaskOpen, setCreateTaskOpen] = useState(false)
@@ -38,10 +43,17 @@ const TaskWorkspace = ({
   const pageSubtitle = isProjectMode
     ? projectDescription || 'Tasks for the selected project.'
     : 'Tasks assigned to you across your projects.'
+  const projectIconAsset = getProjectIcon(projectIcon)
+  const title = isProjectMode ? (
+    <span className="flex min-w-0 items-center gap-2">
+      <img src={projectIconAsset.src} alt="" className="h-7 w-7 shrink-0" />
+      <span className="truncate">{pageTitle}</span>
+    </span>
+  ) : pageTitle
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden">
-      <PageHeader title={pageTitle} subtitle={pageSubtitle}>
+      <PageHeader title={title} subtitle={pageSubtitle}>
         <Tabs tabs={taskTabs} defaultTab="list" />
         <Button
           startIcon={<AddOutlined />}
@@ -51,6 +63,25 @@ const TaskWorkspace = ({
         />
         {actionsSlot}
       </PageHeader>
+      {isProjectMode && (
+        <nav
+          aria-label="Breadcrumb"
+          className="-mt-2 mb-2 flex items-center gap-1 px-2 text-xs"
+        >
+          <Link
+            to="/projects"
+            className="font-medium text-app-primary-700 hover:underline"
+          >
+            All projects
+          </Link>
+          <ChevronRightOutlined
+            aria-hidden="true"
+            sx={{ fontSize: 15 }}
+            className="text-app-text-muted"
+          />
+          <span className="truncate text-app-text-muted">{pageTitle}</span>
+        </nav>
+      )}
 
       <div className="min-h-0 flex-1">
         {view === 'list' ?

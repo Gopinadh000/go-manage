@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MouseEvent } from 'react'
+import { useEffect, useRef, type FocusEvent, type MouseEvent } from 'react'
 import {
   FormatBold,
   FormatItalic,
@@ -10,11 +10,16 @@ import {
   Redo,
   Undo,
 } from '@mui/icons-material'
+import { sanitizeTaskDescriptionHtml } from '../../../task-description.utils'
 
 interface TaskDescriptionEditorProps {
   value: string
   error?: string
+  autoFocus?: boolean
+  showLabel?: boolean
+  showFooter?: boolean
   onChange: (value: string) => void
+  onBlur?: () => void
 }
 
 const toolbarActions = [
@@ -31,7 +36,11 @@ const toolbarActions = [
 const TaskDescriptionEditor = ({
   value,
   error,
+  autoFocus = false,
+  showLabel = true,
+  showFooter = true,
   onChange,
+  onBlur,
 }: TaskDescriptionEditorProps) => {
   const editorRef = useRef<HTMLDivElement>(null)
 
@@ -39,9 +48,20 @@ const TaskDescriptionEditor = ({
     const editor = editorRef.current
     if (!editor) return
 
+    const safeValue = sanitizeTaskDescriptionHtml(value)
     const currentValue = editor.innerHTML
-    if (currentValue !== value) editor.innerHTML = value
+    if (currentValue !== safeValue) editor.innerHTML = safeValue
   }, [value])
+
+  useEffect(() => {
+    if (autoFocus) editorRef.current?.focus()
+  }, [autoFocus])
+
+  const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
+    const nextTarget = event.relatedTarget
+    if (nextTarget instanceof Node && event.currentTarget.contains(nextTarget)) return
+    onBlur?.()
+  }
 
   const runCommand = (event: MouseEvent<HTMLButtonElement>, command: string) => {
     event.preventDefault()
@@ -53,7 +73,9 @@ const TaskDescriptionEditor = ({
     } else {
       document.execCommand(command)
     }
-    if (editorRef.current) onChange(editorRef.current.innerHTML)
+    if (editorRef.current) {
+      onChange(sanitizeTaskDescriptionHtml(editorRef.current.innerHTML))
+    }
   }
 
   const handleLink = (event: MouseEvent<HTMLButtonElement>) => {
@@ -61,10 +83,12 @@ const TaskDescriptionEditor = ({
   }
 
   return (
-    <div className="flex w-full flex-col gap-1">
-      <label className="text-[13px] font-medium text-app-text" htmlFor="taskDescriptionEditor">
-        Description
-      </label>
+    <div className="flex w-full flex-col gap-1" onBlur={handleBlur}>
+      {showLabel && (
+        <label className="text-[13px] font-medium text-app-text" htmlFor="taskDescriptionEditor">
+          Description
+        </label>
+      )}
       <div className={`overflow-hidden rounded-md border bg-app-surface ${error ? 'border-app-error' : 'border-app-border focus-within:border-app-primary-500'}`}>
         <div
           className="flex min-h-10 flex-wrap items-center gap-0.5 border-b border-app-border px-2 py-1"
@@ -133,14 +157,18 @@ const TaskDescriptionEditor = ({
           aria-invalid={Boolean(error)}
           contentEditable
           suppressContentEditableWarning
-          onInput={(event) => onChange(event.currentTarget.innerHTML)}
+          onInput={(event) =>
+            onChange(sanitizeTaskDescriptionHtml(event.currentTarget.innerHTML))
+          }
           className="custom-scrollbar min-h-[150px] max-h-[260px] overflow-y-auto px-3 py-3 text-sm leading-6 text-app-text outline-none empty:before:text-app-text-muted empty:before:content-['Describe_the_task_in_detail...']"
         />
       </div>
-      <div className="flex justify-between gap-3 text-[11px]">
-        {error ? <span role="alert" className="text-app-error">{error}</span> : <span className="text-app-text-muted">Add context and acceptance details for the task.</span>}
-        <span className="shrink-0 text-app-text-muted">{value.replace(/<[^>]*>/g, '').length}/5000</span>
-      </div>
+      {showFooter && (
+        <div className="flex justify-between gap-3 text-[11px]">
+          {error ? <span role="alert" className="text-app-error">{error}</span> : <span className="text-app-text-muted">Add context and acceptance details for the task.</span>}
+          <span className="shrink-0 text-app-text-muted">{value.replace(/<[^>]*>/g, '').length}/5000</span>
+        </div>
+      )}
     </div>
   )
 }

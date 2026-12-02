@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
+import { useApi } from '../../../services/api'
 import type { TaskProject } from './tasks.types'
 import TaskWorkspace from './components/TaskWorkspace'
 import ProjectActions from './components/ProjectActions'
@@ -10,17 +11,32 @@ import DeleteProjectDialog from './components/DeleteProjectDialog'
 interface ProjectRouteState {
   projectName?: string
   projectDescription?: string
+  projectIcon?: string
+}
+
+interface ProjectDetailsResponse {
+  status: boolean
+  statusMessage?: string
+  data?: {
+    project?: {
+      name: string
+      description: string | null
+      icon: string
+    }
+  }
 }
 
 const ProjectTasksPage = () => {
   const { projectId = '' } = useParams()
   const location = useLocation()
   const navigate = useNavigate()
+  const { GET } = useApi<ProjectDetailsResponse>()
   const routeState = location.state as ProjectRouteState | null
   const [project, setProject] = useState<TaskProject>(() => ({
     id: projectId,
     name: routeState?.projectName || 'Project Tasks',
     description: routeState?.projectDescription || 'Tasks for the selected project.',
+    icon: routeState?.projectIcon || 'workspace',
     ownerId: '',
     memberIds: [],
     statuses: [],
@@ -28,8 +44,29 @@ const ProjectTasksPage = () => {
   const [activePanel, setActivePanel] = useState<'members' | 'statuses' | null>(null)
   const [deleteOpen, setDeleteOpen] = useState(false)
 
-  const updateProject = (update: (current: TaskProject) => TaskProject) =>
-    setProject(update)
+  useEffect(() => {
+    let active = true
+    const loadProject = async () => {
+      const response = await GET(`projects/${encodeURIComponent(projectId)}`)
+      const projectDetails = response?.data?.project
+      if (!response?.status || !projectDetails) {
+        console.error(response?.statusMessage || 'Could not load project details.')
+        return
+      }
+      if (!active) return
+      setProject((current) => ({
+        ...current,
+        id: projectId,
+        name: projectDetails.name,
+        description: projectDetails.description || '',
+        icon: projectDetails.icon || 'workspace',
+      }))
+    }
+    void loadProject()
+    return () => {
+      active = false
+    }
+  }, [GET, projectId])
 
   return (
     <>
@@ -39,6 +76,7 @@ const ProjectTasksPage = () => {
         projectId={project.id}
         projectName={project.name}
         projectDescription={project.description}
+        projectIcon={project.icon}
         actionsSlot={
           <ProjectActions
             onAddMembers={() => setActivePanel('members')}
@@ -50,19 +88,16 @@ const ProjectTasksPage = () => {
       {activePanel === 'members' && (
         <ProjectMembersPanel
           open
-          members={[]}
-          memberIds={project.memberIds}
-          ownerId={project.ownerId}
+          projectId={project.id}
           onClose={() => setActivePanel(null)}
-          onSave={(memberIds, ownerId) => updateProject((current) => ({ ...current, memberIds, ownerId }))}
         />
       )}
       {activePanel === 'statuses' && (
         <ProjectStatusesPanel
           open
-          statuses={project.statuses}
+          projectId={project.id}
           onClose={() => setActivePanel(null)}
-          onSave={(statuses) => updateProject((current) => ({ ...current, statuses }))}
+          onSave={(statuses) => setProject((current) => ({ ...current, statuses }))}
         />
       )}
       <DeleteProjectDialog

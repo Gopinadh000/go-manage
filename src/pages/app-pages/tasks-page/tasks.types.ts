@@ -10,14 +10,15 @@ export interface ProjectMember {
   id: string
   name: string
   role: string
-  initials: string
-  color: string
+  isMember: boolean
+  isOwner: boolean
 }
 
 export interface TaskProject {
   id: string
   name: string
   description: string
+  icon: string
   ownerId: string
   memberIds: string[]
   statuses: ProjectTaskStatus[]
