@@ -1,168 +1,154 @@
-import React, { useState } from "react";
-import APPModal from "../../../../../components/ui/modal/Modal";
-import Button from "../../../../../components/ui/button/Button";
-import CloseIcon from "@mui/icons-material/Close";
-import SaveIcon from "@mui/icons-material/Save";
-import InputField from "../../../../../components/ui/inputs/input-field/InputField";
-import SelectField from "../../../../../components/ui/inputs/select-field/SelectField";
-import DatePickerField from "../../../../../components/ui/inputs/date-picker-field/DatePickerField";
-import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
-import { validateUserField } from "./validation";
-import { useApi } from "../../../../../services/api";
-
+import { useState, type ChangeEvent } from 'react'
+import axios from 'axios'
+import type { Dayjs } from 'dayjs'
+import APPModal from '../../../../../components/ui/modal/Modal'
+import Button from '../../../../../components/ui/button/Button'
+import CloseIcon from '@mui/icons-material/Close'
+import SaveIcon from '@mui/icons-material/Save'
+import InputField from '../../../../../components/ui/inputs/input-field/InputField'
+import SelectField from '../../../../../components/ui/inputs/select-field/SelectField'
+import DatePickerField from '../../../../../components/ui/inputs/date-picker-field/DatePickerField'
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
+import { validateUserField } from './validation'
+import { apiClient } from '../../../../../services/api'
 
 const roleOptions = [
-  {
-    label: "Super Admin",
-    value: 1001,
-  },
-  {
-    label: "Manager",
-    value: 1002,
-  },
-  {
-    label: "User",
-    value: 1003,
-  },
-];
+  { label: 'Super Admin', value: 1001 },
+  { label: 'Manager', value: 1002 },
+  { label: 'User', value: 1003 },
+]
 
-const CreateUser = ({ open, onClose , refreshTable}) => {
+type UserForm = {
+  firstName: string
+  lastName: string
+  email: string
+  dob: Dayjs | null
+  role: number
+}
 
-  const { POST } = useApi()
+type UserField = 'firstName' | 'lastName' | 'email'
 
-  const [userData, setUserData] = useState({
-    firstName: "",
-    lastName: "",
-    email: "",
-    dob: null,
-    role: 0,
-  });
-  const [errors, setErrors] = useState({
-    firstName: "",
-    lastName: "",
-    email: "",
-    dob: "",
-    role: "",
-  });
+type ApiResponse = {
+  status?: boolean
+  statusMessage?: string
+}
 
-  const [touched, setTouched] = useState({
+const emptyUserData: UserForm = {
+  firstName: '',
+  lastName: '',
+  email: '',
+  dob: null,
+  role: 0,
+}
+
+const emptyErrors = {
+  firstName: '',
+  lastName: '',
+  email: '',
+  dob: '',
+  role: '',
+}
+
+interface CreateUserProps {
+  open: boolean
+  onClose: () => void
+  refreshTable: () => void
+}
+
+const CreateUser = ({ open, onClose, refreshTable }: CreateUserProps) => {
+  const [userData, setUserData] = useState<UserForm>(emptyUserData)
+  const [errors, setErrors] = useState(emptyErrors)
+  const [touched, setTouched] = useState<Record<UserField, boolean>>({
     firstName: false,
     lastName: false,
     email: false,
-    dob: false,
-    role: false,
   })
+  const [submitError, setSubmitError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
+  const handleInputChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = event.target
+    if (name !== 'firstName' && name !== 'lastName' && name !== 'email') return
 
-
-
-
-
-
-  const hanldeInputChange = (e) => {
-    const { name, value } = e.target;
-    setUserData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-
-
-    if(touched[name]){
-      const error = validateUserField(name, value);
-      setErrors((prev) => ({
-        ...prev,
-        [name]: error,
-      }));
+    setUserData((current) => ({ ...current, [name]: value }))
+    if (touched[name]) {
+      setErrors((current) => ({
+        ...current,
+        [name]: validateUserField(name, value),
+      }))
     }
-  };
+    setSubmitError('')
+  }
 
-
-
-
-
-
-
-  const handleSelectChange = (e) => {
-    const roleIdValue = e.target.value;
-    setUserData((prev) => ({
-      ...prev,
-      role: roleIdValue,
-    }));
-
-    const error = validateUserField("role", roleIdValue);
-
-    setErrors((prev) => ({
-      ...prev,
-      role: error,
-    }));
-  };
-
-  const hanldeDateChange = (value) => {
-    setUserData((prev) => ({
-      ...prev,
-      dob: value,
-    }));
-
-    const error = validateUserField("dob", value);
-
-    setErrors((prev) => ({
-      ...prev,
-      dob: error,
-    }));
-  };
-
-
-  const handleInputBlur =(e)=> {
-    const {name, value}= e.target;
-
-    setTouched((prev) => ({
-      ...prev ,
-      [name] : true
+  const handleInputBlur = (field: UserField) => {
+    setTouched((current) => ({ ...current, [field]: true }))
+    setErrors((current) => ({
+      ...current,
+      [field]: validateUserField(field, userData[field]),
     }))
-    const error = validateUserField(name, value);
+  }
 
-    setErrors((prev) => ({
-      ...prev ,
-      [name] :error,
+  const handleSelectChange = (event: { target: { value: string } }) => {
+    const role = Number(event.target.value)
+    setUserData((current) => ({ ...current, role }))
+    setErrors((current) => ({
+      ...current,
+      role: validateUserField('role', role),
     }))
-  };
+    setSubmitError('')
+  }
 
+  const handleDateChange = (dob: Dayjs | null) => {
+    setUserData((current) => ({ ...current, dob }))
+    setErrors((current) => ({
+      ...current,
+      dob: validateUserField('dob', dob),
+    }))
+    setSubmitError('')
+  }
 
   const handleSubmit = async () => {
-    const payload = {
-      ...userData,
-      dob: userData.dob ? userData.dob.format("YYYY-MM-DD") : "",
-    };
-     
-    const resData = await POST("/users/user",  payload);
+    if (submitting) return
 
-    if(!resData?.status){
-      console.error(resData?.statusMessage)
+    const nextErrors = {
+      firstName: validateUserField('firstName', userData.firstName),
+      lastName: validateUserField('lastName', userData.lastName),
+      email: validateUserField('email', userData.email),
+      dob: validateUserField('dob', userData.dob),
+      role: validateUserField('role', userData.role),
     }
+    setErrors(nextErrors)
+    setTouched({ firstName: true, lastName: true, email: true })
+    if (Object.values(nextErrors).some(Boolean)) return
 
-    if (resData?.status) {
+    setSubmitting(true)
+    setSubmitError('')
+    try {
+      const response = await apiClient.post<ApiResponse>('/users/user', {
+        ...userData,
+        dob: userData.dob?.format('YYYY-MM-DD'),
+      })
+      if (!response.data?.status) {
+        setSubmitError(response.data?.statusMessage || 'Unable to add this user.')
+        return
+      }
+
+      setUserData({ ...emptyUserData })
+      setErrors({ ...emptyErrors })
+      setTouched({ firstName: false, lastName: false, email: false })
       refreshTable()
       onClose()
+    } catch (cause) {
+      const message = axios.isAxiosError<ApiResponse>(cause)
+        ? cause.response?.data?.statusMessage
+        : cause instanceof Error
+          ? cause.message
+          : undefined
+      setSubmitError(message || 'Unable to add this user. Please try again.')
+    } finally {
+      setSubmitting(false)
     }
-
-   
-
-    setUserData({
-       firstName: "",
-    lastName: "",
-    email: "",
-    dob: null,
-    role: 0,
-    })
-
-    setErrors({
-       firstName: "",
-    lastName: "",
-    email: "",
-    dob: "",
-    role: "",
-    })
-  };
+  }
 
   return (
     <div className="flex">
@@ -171,91 +157,101 @@ const CreateUser = ({ open, onClose , refreshTable}) => {
         onClose={onClose}
         modalType="center"
         size="l"
-        title="Create User"
+        title="Add Workspace User"
         footerComponent={
-          <div className="flex justify-end w-full flex-row gap-2">
+          <div className="flex w-full flex-row justify-end gap-2">
             <Button
               onClick={onClose}
               variant="outlined"
               startIcon={<CloseIcon fontSize="small" />}
               label="Cancel"
               size="sm"
+              disabled={submitting}
             />
             <Button
-              onClick={handleSubmit}
+              onClick={() => void handleSubmit()}
               startIcon={<SaveIcon fontSize="small" />}
-              label="Submit"
+              label={submitting ? 'Adding...' : 'Add User'}
               size="sm"
+              disabled={submitting}
             />
           </div>
         }
       >
-        <div className="flex flex-col gap-4 min-h-[300px]">
+        <div className="flex min-h-[300px] flex-col gap-4">
+          {submitError && (
+            <p role="alert" className="rounded border border-app-error/30 bg-app-error/5 p-2 text-sm text-app-error">
+              {submitError}
+            </p>
+          )}
           <div className="flex gap-4">
             <InputField
               label="First Name"
               required
-              type={"text"}
-              placeholder="first name"
-              name={"firstName"}
-              onChange={hanldeInputChange}
+              type="text"
+              placeholder="First name"
+              name="firstName"
+              value={userData.firstName}
+              onChange={handleInputChange}
               error={errors.firstName}
-              onBlur={handleInputBlur}
+              onBlur={() => handleInputBlur('firstName')}
+              autoComplete="given-name"
             />
             <InputField
               label="Last Name"
               required
-              type={"text"}
-              placeholder="last name"
-              name={"lastName"}
-              onChange={hanldeInputChange}
+              type="text"
+              placeholder="Last name"
+              name="lastName"
+              value={userData.lastName}
+              onChange={handleInputChange}
               error={errors.lastName}
-              onBlur={handleInputBlur}
+              onBlur={() => handleInputBlur('lastName')}
+              autoComplete="family-name"
             />
           </div>
-          <div>
-            <InputField
-              label="E mail"
-              required
-              type={"email"}
-              placeholder="e mail"
-              name={"email"}
-              onChange={hanldeInputChange}
-              error={errors.email}
-              onBlur={handleInputBlur}
-            />
-          </div>
-          <div className="flex gap-4 w-full">
+          <InputField
+            label="Email"
+            required
+            type="email"
+            placeholder="Email address"
+            name="email"
+            value={userData.email}
+            onChange={handleInputChange}
+            error={errors.email}
+            onBlur={() => handleInputBlur('email')}
+            autoComplete="email"
+          />
+          <div className="flex w-full gap-4">
             <SelectField
               label="Select Role"
               required
               options={roleOptions}
               name="role"
               value={userData.role}
-              onChange={(e) => handleSelectChange(e)}
+              onChange={handleSelectChange}
               error={errors.role}
             />
             <DatePickerField
+              id="dob"
               label="Date of Birth"
               required
               value={userData.dob}
-              onChange={(value) => hanldeDateChange(value)}
+              onChange={handleDateChange}
               error={errors.dob}
             />
           </div>
-          <div className="text-app-text-muted border border-app-border rounded-sm p-2">
-            <div className="flex items-center text-sm gap-2 text-app-text-muted">
-              <InfoOutlinedIcon fontSize="small" />A Password will be
-              automatically generated as : FirstnameLastname@DOBYear
+          <div className="rounded-sm border border-app-border p-2 text-app-text-muted">
+            <div className="flex items-center gap-2 text-sm">
+              <InfoOutlinedIcon fontSize="small" />
+              A password will be generated as FirstnameLastname@DOBYear.
             </div>
-            <p className="text-[12px] ml-7 text-app-text-muted">
-              Example : GopiNadh@1997
-            </p>
+            <p className="ml-7 text-[12px]">Example: GopiNadh@1997</p>
           </div>
         </div>
       </APPModal>
     </div>
-  );
-};
+  )
+}
 
-export default CreateUser;
+export default CreateUser

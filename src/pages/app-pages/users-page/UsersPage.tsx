@@ -10,6 +10,7 @@ import FormatListBulletedIcon from "@mui/icons-material/FormatListBulleted";
 import ViewKanbanOutlinedIcon from "@mui/icons-material/ViewKanbanOutlined";
 import { useSearchParams } from "react-router";
 import UserCards from "./components/users-cards/UserCards";
+import { usePermission } from "../../../hooks/usePermission";
 
 const usersTabs = [
   {
@@ -29,6 +30,8 @@ const usersTabs = [
 ];
 
 const UsersPage = () => {
+  const { can } = usePermission();
+  const canCreateUser = can("users:create");
   const [searchParams] = useSearchParams();
 
   const activeView = searchParams.get("view") || "list";
@@ -44,14 +47,14 @@ const UsersPage = () => {
         children={
           <>
             <Tabs tabs={usersTabs} defaultTab="list" variant="segmented" />
-            <Button
-              startIcon={<AddOutlined />}
-              label="Create User"
-              size="sm"
-              onClick={() => {
-                setOpen(true);
-              }}
-            />
+            {canCreateUser && (
+              <Button
+                startIcon={<AddOutlined />}
+                label="Create User"
+                size="sm"
+                onClick={() => setOpen(true)}
+              />
+            )}
           </>
         }
       />
@@ -59,11 +62,13 @@ const UsersPage = () => {
         {activeView === "list" && <UsersDataTable reloadTable={refreshKey} />}
         {activeView === "dashboard" && <UserCards reloadTable={refreshKey} />}
       </div>
-      <CreateUser
-        open={open}
-        onClose={() => setOpen(false)}
-        refreshTable={refreshTable}
-      />
+      {canCreateUser && (
+        <CreateUser
+          open={open}
+          onClose={() => setOpen(false)}
+          refreshTable={refreshTable}
+        />
+      )}
     </div>
   );
 };

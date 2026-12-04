@@ -1,24 +1,44 @@
-export interface ChatMessage {
-  id: string
-  sender: 'me' | 'them'
-  text: string
-  time: string
+export type ChatAvailability = 'online' | 'away' | 'busy' | 'offline'
+
+export interface ChatUser {
+  id: number
+  name: string
+  email: string
+  userStatus: string
+  availability: ChatAvailability
+  lastSeenAt: string | null
 }
 
-export interface ChatMessageDay {
-  date: string
-  messages: ChatMessage[]
+export interface ChatParticipant extends ChatUser {
+  lastReadMessageId: number
+}
+
+export interface ChatFile {
+  id: number
+  fileName: string
+  mimeType: string
+  byteSize: number
+}
+
+export interface ChatMessage {
+  id: string
+  cursor: number
+  senderId: number
+  senderName: string
+  text: string
+  deleted: boolean
+  createdAt: string
+  seen: boolean
+  files: ChatFile[]
 }
 
 export interface ChatConversation {
   id: string
   name: string
-  initials: string
-  avatarColor: string
-  isGroup: boolean
-  online: boolean
-  unreadCount: number
+  type: 'direct' | 'group'
+  participants: ChatParticipant[]
   lastMessage: string
-  lastMessageTime: string
-  messages: ChatMessageDay[]
+  lastMessageAt: string | null
+  unreadCount: number
+  lastReadMessageId: number
 }
