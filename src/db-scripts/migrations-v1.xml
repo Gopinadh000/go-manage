@@ -807,4 +807,102 @@
             WHERE owner_id IS NOT NULL;
         ]]></sql>
     </migration-script>
+
+    <migration-script id="036" name="create-chat-conversations">
+        <sql><![CDATA[
+            CREATE TABLE IF NOT EXISTS chat_conversations (
+                id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+                public_id CHAR(36) NOT NULL,
+                tenant_id BIGINT UNSIGNED NOT NULL,
+                name VARCHAR(120) NULL,
+                conversation_type ENUM('direct', 'group') NOT NULL,
+                created_by BIGINT UNSIGNED NOT NULL,
+                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                PRIMARY KEY (id),
+                UNIQUE KEY uq_chat_conversation_public_id (public_id),
+                KEY idx_chat_conversations_tenant_updated (tenant_id, updated_at),
+                CONSTRAINT fk_chat_conversations_tenant FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE,
+                CONSTRAINT fk_chat_conversations_creator FOREIGN KEY (created_by) REFERENCES users(id)
+            ) ENGINE=InnoDB;
+        ]]></sql>
+    </migration-script>
+
+    <migration-script id="037" name="create-chat-conversation-members">
+        <sql><![CDATA[
+            CREATE TABLE IF NOT EXISTS chat_conversation_members (
+                id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+                tenant_id BIGINT UNSIGNED NOT NULL,
+                conversation_id BIGINT UNSIGNED NOT NULL,
+                user_id BIGINT UNSIGNED NOT NULL,
+                last_read_message_id BIGINT UNSIGNED NULL,
+                joined_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (id),
+                UNIQUE KEY uq_chat_conversation_member (conversation_id, user_id),
+                KEY idx_chat_members_user (tenant_id, user_id),
+                CONSTRAINT fk_chat_members_tenant FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE,
+                CONSTRAINT fk_chat_members_conversation FOREIGN KEY (conversation_id) REFERENCES chat_conversations(id) ON DELETE CASCADE,
+                CONSTRAINT fk_chat_members_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+            ) ENGINE=InnoDB;
+        ]]></sql>
+    </migration-script>
+
+    <migration-script id="038" name="create-chat-messages">
+        <sql><![CDATA[
+            CREATE TABLE IF NOT EXISTS chat_messages (
+                id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+                public_id CHAR(36) NOT NULL,
+                tenant_id BIGINT UNSIGNED NOT NULL,
+                conversation_id BIGINT UNSIGNED NOT NULL,
+                sender_id BIGINT UNSIGNED NOT NULL,
+                message_text TEXT NULL,
+                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                deleted_at TIMESTAMP NULL,
+                deleted_by BIGINT UNSIGNED NULL,
+                PRIMARY KEY (id),
+                UNIQUE KEY uq_chat_message_public_id (public_id),
+                KEY idx_chat_messages_conversation (tenant_id, conversation_id, id),
+                CONSTRAINT fk_chat_messages_tenant FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE,
+                CONSTRAINT fk_chat_messages_conversation FOREIGN KEY (conversation_id) REFERENCES chat_conversations(id) ON DELETE CASCADE,
+                CONSTRAINT fk_chat_messages_sender FOREIGN KEY (sender_id) REFERENCES users(id),
+                CONSTRAINT fk_chat_messages_deleted_by FOREIGN KEY (deleted_by) REFERENCES users(id)
+            ) ENGINE=InnoDB;
+        ]]></sql>
+    </migration-script>
+
+    <migration-script id="039" name="create-chat-file-blob">
+        <sql><![CDATA[
+            CREATE TABLE IF NOT EXISTS chat_file_blob (
+                id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+                tenant_id BIGINT UNSIGNED NOT NULL,
+                message_id BIGINT UNSIGNED NOT NULL,
+                uploaded_by BIGINT UNSIGNED NOT NULL,
+                original_name VARCHAR(255) NOT NULL,
+                mime_type VARCHAR(150) NOT NULL,
+                byte_size INT UNSIGNED NOT NULL,
+                file_blob LONGBLOB NOT NULL,
+                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (id),
+                KEY idx_chat_file_message (tenant_id, message_id),
+                CONSTRAINT fk_chat_file_tenant FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE,
+                CONSTRAINT fk_chat_file_message FOREIGN KEY (message_id) REFERENCES chat_messages(id) ON DELETE CASCADE,
+                CONSTRAINT fk_chat_file_uploader FOREIGN KEY (uploaded_by) REFERENCES users(id)
+            ) ENGINE=InnoDB;
+        ]]></sql>
+    </migration-script>
+
+    <migration-script id="040" name="create-chat-user-presence">
+        <sql><![CDATA[
+            CREATE TABLE IF NOT EXISTS chat_user_presence (
+                tenant_id BIGINT UNSIGNED NOT NULL,
+                user_id BIGINT UNSIGNED NOT NULL,
+                availability ENUM('online', 'away', 'busy', 'offline') NOT NULL DEFAULT 'offline',
+                last_seen_at TIMESTAMP NULL,
+                updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                PRIMARY KEY (tenant_id, user_id),
+                CONSTRAINT fk_chat_presence_tenant FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE,
+                CONSTRAINT fk_chat_presence_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+            ) ENGINE=InnoDB;
+        ]]></sql>
+    </migration-script>
 </migrations>

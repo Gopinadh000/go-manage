@@ -23,9 +23,11 @@
     "fast-xml-parser": "^5.11.0",
     "graphql": "^16.14.2",
     "jsonwebtoken": "^9.0.3",
+    "multer": "^2.5.0",
     "mysql2": "^3.23.3",
     "nanoid": "^5.1.16",
     "nodemon": "^3.1.14",
+    "socket.io": "^4.8.4",
     "uuid": "^14.0.1",
     "uuidv4": "^6.2.13"
   }

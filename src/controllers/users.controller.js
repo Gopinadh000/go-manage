@@ -18,51 +18,156 @@ const serializeProfilePic = (image, mimeType) => {
 
 export const createUserInTenant = async (req, res) => {
   const { firstName, lastName, email, dob, role } = req.body || {};
-  s;
-  if (!firstName || !lastName || !email || !dob || !role) {
+  const normalizedFirstName =
+    typeof firstName === 'string' ? firstName.trim() : '';
+  const normalizedLastName =
+    typeof lastName === 'string' ? lastName.trim() : '';
+  const normalizedEmail =
+    typeof email === 'string' ? email.trim().toLowerCase() : '';
+  const roleId = Number(role);
+  const dobParts =
+    typeof dob === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dob)
+      ? dob.split('-').map(Number)
+      : [];
+  const parsedDob =
+    dobParts.length === 3
+      ? new Date(Date.UTC(dobParts[0], dobParts[1] - 1, dobParts[2]))
+      : null;
+  const validDob =
+    parsedDob !== null &&
+    parsedDob.getUTCFullYear() === dobParts[0] &&
+    parsedDob.getUTCMonth() === dobParts[1] - 1 &&
+    parsedDob.getUTCDate() === dobParts[2];
+
+  if (
+    normalizedFirstName.length < 2 ||
+    normalizedLastName.length < 2 ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail) ||
+    !validDob ||
+    !Number.isSafeInteger(roleId) ||
+    roleId <= 0
+  ) {
     return ReE(res, {
-      error: 'All fields are required',
       status: false,
       statusCode: 400,
-      statusMessage: 'All fields are required',
+      statusMessage: 'Enter valid user details and select a role',
+    });
+  }
+
+  if (!req.userId || !req.tenantId) {
+    return ReE(res, {
+      statusCode: 401,
+      statusMessage: 'Authenticated tenant and user are required',
     });
   }
 
   try {
+    const [creatorPermissions] = await db.query(
+      `SELECT u.role_id AS roleId
+       FROM users u
+       JOIN role_permissions rp ON rp.role_id = u.role_id
+       JOIN app_permissions ap ON ap.id = rp.permission_id
+       WHERE u.id = ? AND u.tenant_id = ?
+         AND ap.permission_name = 'users:create'
+       LIMIT 1`,
+      [req.userId, req.tenantId],
+    );
+    if (!creatorPermissions.length) {
+      return ReE(res, {
+        statusCode: 403,
+        statusMessage: 'You do not have permission to add workspace users',
+      });
+    }
+
+    const [roles] = await db.query(
+      `SELECT id
+       FROM app_roles
+       WHERE id = ? AND (tenant_id IS NULL OR tenant_id = ?)
+       LIMIT 1`,
+      [roleId, req.tenantId],
+    );
+    if (!roles.length) {
+      return ReE(res, {
+        statusCode: 400,
+        statusMessage: 'The selected role is not available in this workspace',
+      });
+    }
+
+    const [unassignablePermissions] = await db.query(
+      `SELECT 1
+       FROM role_permissions target_permission
+       LEFT JOIN role_permissions creator_permission
+         ON creator_permission.role_id = ?
+        AND creator_permission.permission_id = target_permission.permission_id
+       WHERE target_permission.role_id = ?
+         AND creator_permission.id IS NULL
+       LIMIT 1`,
+      [creatorPermissions[0].roleId, roleId],
+    );
+    if (unassignablePermissions.length) {
+      return ReE(res, {
+        statusCode: 403,
+        statusMessage: 'You cannot assign a role with permissions you do not have',
+      });
+    }
+
+    const [existingUsers] = await db.query(
+      'SELECT id FROM users WHERE tenant_id = ? AND email = ? LIMIT 1',
+      [req.tenantId, normalizedEmail],
+    );
+    if (existingUsers.length) {
+      return ReE(res, {
+        statusCode: 409,
+        statusMessage: 'A user with this email already exists in the workspace',
+      });
+    }
+
     const formattedFirstName =
-      firstName.charAt(0).toUpperCase() + firstName.slice(1).toLowerCase();
+      normalizedFirstName.charAt(0).toUpperCase() +
+      normalizedFirstName.slice(1).toLowerCase();
     const formattedLastName =
-      lastName.charAt(0).toLowerCase() + lastName.slice(1).toLowerCase();
-    const dobYear = new Date(dob).getFullYear();
+      normalizedLastName.charAt(0).toUpperCase() +
+      normalizedLastName.slice(1).toLowerCase();
+    const dobYear = new Date(`${dob}T00:00:00`).getFullYear();
 
     const password = `${formattedFirstName}${formattedLastName}@${dobYear}`;
 
-    const hashedPassword = bcrypt.hashSync(password, saltRounds);
+    const hashedPassword = await bcrypt.hash(password, saltRounds);
     const userPublicId = generateUserId();
-    const userTenantId = req.tenantId;
-    const roleId = role;
 
     await db.query(
-      'INSERT INTO users ( public_id,  tenant_id , role_id , first_name, last_name , email , password_hash ) VALUES (? , ?, ? , ? ,?, ?, ?)',
+      `INSERT INTO users
+         (public_id, tenant_id, role_id, first_name, last_name, email, dob, password_hash)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         userPublicId,
-        userTenantId,
+        req.tenantId,
         roleId,
-        firstName,
-        lastName,
-        email,
+        normalizedFirstName,
+        normalizedLastName,
+        normalizedEmail,
+        dob,
         hashedPassword,
       ],
     );
 
     return ReS(res, {
       status: true,
-      statusCode: 200,
-      statusMessage: 'User registered successfully',
+      statusCode: 201,
+      statusMessage: 'User added to the workspace successfully',
+      data: { userPublicId },
     });
   } catch (error) {
+    if (error?.code === 'ER_DUP_ENTRY') {
+      return ReE(res, {
+        statusCode: 409,
+        statusMessage: 'A user with this email already exists in the workspace',
+      });
+    }
+    console.error('Failed to add user to workspace:', error);
     return ReE(res, {
-      error: error?.message,
+      statusCode: 500,
+      statusMessage: 'Failed to add user to the workspace',
     });
   }
 };

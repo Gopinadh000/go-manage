@@ -8,6 +8,11 @@ import { cookieTokenAuth } from './middlewares/jwt/jwtToken.js';
 import { router as v1Routes } from './routes/v1-routes/v1.js';
 
 const app = express();
+const allowedOrigins = (process.env.FRONTEND_ORIGINS ||
+  'http://localhost:4001,http://go-manage-app.duckdns.org')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 
 app.use(express.json());
 app.use(cookieParser());
@@ -15,12 +20,13 @@ app.use(cookieParser());
 await grapghQLServer.start();
 app.use(
   cors({
-    origin: ['http://localhost:4001', 'http://go-manage-app.duckdns.org'],
+    origin: allowedOrigins,
     credentials: true,
     // methods : "GET , POST, PUT, DELETE, PATCH",
     // allowedHeaders : 'Content-Type , Accepts , Authorization'
   })
 );
+app.set('allowedOrigins', allowedOrigins);
 
 app.use('/api/v1', v1Routes);
 
